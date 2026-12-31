@@ -270,10 +270,8 @@ $("srcLang").addEventListener("change", refreshPairStatus);
 $("tgtLang").addEventListener("change", refreshPairStatus);
 refreshPairStatus();
 
-$("saveBtn").addEventListener("click", saveSettings);
-
-// Auto-save: any setting change takes effect immediately (no need to click
-// "Save settings"; the button remains as an explicit save/feedback affordance).
+// Auto-save: any setting change takes effect immediately; "Saved ✓" flashes
+// in the save bar as feedback.
 const AUTO_SAVE_IDS = [
   "srcLang", "tgtLang", "formality", "spkGender", "listenerGender",
   "trigger", "position", "minChars", "autoDelayMs", "packBaseUrl",
