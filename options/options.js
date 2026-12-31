@@ -5,7 +5,7 @@ import { TT } from "../lib/tt-engine.js";
 const $ = (id) => document.getElementById(id);
 
 const DEFAULTS = {
-  trigger: "button",
+  trigger: "auto",
   position: "near",
   srcLang: "auto",
   tgtLang: "zh",
@@ -271,6 +271,16 @@ $("tgtLang").addEventListener("change", refreshPairStatus);
 refreshPairStatus();
 
 $("saveBtn").addEventListener("click", saveSettings);
+
+// Auto-save: any setting change takes effect immediately (no need to click
+// "Save settings"; the button remains as an explicit save/feedback affordance).
+const AUTO_SAVE_IDS = [
+  "srcLang", "tgtLang", "formality", "spkGender", "listenerGender",
+  "trigger", "position", "minChars", "autoDelayMs", "packBaseUrl",
+];
+for (const id of AUTO_SAVE_IDS) {
+  $(id).addEventListener("change", saveSettings);
+}
 $("preloadBtn").addEventListener("click", preloadCurrentPair);
 $("clearCacheBtn").addEventListener("click", async () => {
   await clearPackCache();

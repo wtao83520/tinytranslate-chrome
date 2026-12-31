@@ -4,7 +4,7 @@ import { LANGS } from "../lib/languages.js";
 const $ = (id) => document.getElementById(id);
 
 const DEFAULTS = {
-  trigger: "button",
+  trigger: "auto",
   position: "near",
   srcLang: "auto",
   tgtLang: "zh",

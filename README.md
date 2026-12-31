@@ -32,19 +32,20 @@ On-device translation in a Chrome extension, powered by [tinytranslate](https://
 1. Open the popup (toolbar icon) and pick your **source → target** languages (source can be *Auto-detect*).
 2. Choose a **trigger** (button / auto / context menu) and a **result position**.
 3. Browse any page, **select text**:
+   - *Auto* (default): translation appears after a short delay.
    - *Button*: click the floating **译** button.
-   - *Auto*: translation appears after a short delay.
    - *Context menu*: right-click → **TinyTranslate: translate selection**.
-4. The first time you use a language pair, the required packs download automatically (progress shown in Settings → Language packs). You can also **Preload** a pair ahead of time there.
+4. The first time you use a language pair, the required packs download automatically (progress shown in Settings → Language packs). You can also **Download packs for current pair** ahead of time there.
 
 ## Settings
 
 Open via the popup (**Settings…**) or `chrome://extensions` → TinyTranslate → Details → Extension options.
+Changes **save automatically** as soon as you change them.
 
 | Setting | Options |
 |---------|---------|
 | Source / target language | Auto-detect or any of 82 languages |
-| Trigger | Button on selection / Auto / Context menu |
+| Trigger | **Auto (default)** / Button on selection / Context menu |
 | Result position | Near selection / top / bottom / left / right / top-right |
 | Formality | Auto / Informal / Formal / Plural you |
 | Speaker / listener gender | Auto / Female / Male |

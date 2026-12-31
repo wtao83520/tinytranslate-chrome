@@ -8,7 +8,7 @@
 
   // ---- defaults & settings ------------------------------------------------
   const DEFAULTS = {
-    trigger: "button", // "auto" | "button" | "context"
+    trigger: "auto", // "auto" | "button" | "context"
     position: "near", // "near" | "top" | "bottom" | "left" | "right" | "top-right"
     srcLang: "auto", // "auto" or a language code
     tgtLang: "zh",

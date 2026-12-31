@@ -103,4 +103,5 @@ h2 { font-size: 15px; margin: 0 0 14px; color: #8ab4f8; }
   justify-content: flex-end;
   gap: 14px;
 }
+.save-hint { color: #666; font-size: 12px; margin-right: auto; }
 .save-status { color: #4ade80; font-size: 13px; }
