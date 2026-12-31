@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TinyTranslate</title>
+<style>
+:root {
+  --bg: #f6f6f4; --surface: #ffffff; --text: #1c1c1a; --muted: #6b6b66; --faint: #a3a39d; --line: #e4e3df;
+  --accent: #2f6fde; --live: #c23b2b; --hl: #fff1b8;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #151514; --surface: #1e1e1c; --text: #ececea; --muted: #a3a39d; --faint: #6b6b66; --line: #2e2e2b;
+          --accent: #6b9cf0; --live: #e06a5b; --hl: #4a4220; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 20px; font-weight: 600; margin: 0 0 2px; }
+a { color: var(--accent); }
+.sub { color: var(--muted); font-size: 13px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 18px 0 8px; }
+.ctrl-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
+.ctrl-bar select { font-size: 13px; padding: 5px 10px; color: var(--muted); }
+.ctrl-bar select:not([data-default="1"]) { color: var(--text); border-color: var(--accent); }
+button, select { max-width: 100%; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; }
+button { cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; margin-left: auto; }
+button.on { background: var(--live); border-color: var(--live); color: #fff; }
+button:disabled, select:disabled { opacity: .5; cursor: default; }
+button.swap { padding: 7px 10px; font-weight: 600; }
+#dl { position: sticky; top: 0; z-index: 5; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 8px 0; font-size: 14px; }
+#status { color: var(--muted); font-size: 13px; min-height: 20px; margin: 8px 0; font-variant-numeric: tabular-nums; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+@media (max-width: 680px) { .grid { grid-template-columns: 1fr; } }
+.pane { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.pane-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.pane-head button { font-size: 12px; padding: 2px 8px; border-radius: 6px; }
+textarea {
+  width: 100%; flex: 1 0 auto; min-height: 220px; max-height: 60vh; resize: none; overflow-y: auto; border: 0; outline: 0; background: transparent; color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 14px 16px;
+  unicode-bidi: plaintext; text-align: start;
+}
+#out {
+  flex: 1; unicode-bidi: plaintext; text-align: start;
+  padding: 14px 16px; min-height: 220px; max-height: 60vh; overflow-y: auto;
+  font-size: 16px; line-height: 1.6; white-space: pre-wrap; word-break: break-word;
+}
+.empty { color: var(--faint); font-size: 15px; }
+progress { width: 160px; height: 8px; vertical-align: middle; }
+main{max-width:1040px;padding-top:clamp(22px,6vh,72px)}
+h1{font-size:30px;letter-spacing:-1px}
+.bar select{min-width:0}
+#src,#tgt{flex:1;width:0}
+@media(max-width:540px){#go{width:100%}.bar{gap:6px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>TinyTranslate</h1>
+  <div class="sub">82 languages · Translation runs on your device · <a href="../benchmark.html">Benchmarks ↗</a></div>
+  <div class="bar">
+    <select id="src" disabled aria-label="Source language"></select>
+    <button id="swap" class="swap" disabled title="Swap languages">⇄</button>
+    <select id="tgt" disabled aria-label="Target language"></select>
+    <button id="go" class="primary" disabled>Translate</button>
+  </div>
+  <div class="ctrl-bar">
+    <select id="formality" disabled data-default="1" aria-label="Formality">
+      <option value="0" selected>Formality: Auto</option>
+      <option value="2">Informal</option>
+      <option value="4">Formal</option>
+      <option value="8">Plural you</option>
+    </select>
+    <select id="spk" disabled data-default="1" aria-label="Speaker gender">
+      <option value="0" selected>Speaker: Auto</option>
+      <option value="1">Speaker: Female</option>
+      <option value="32">Speaker: Male</option>
+    </select>
+    <select id="add" disabled data-default="1" aria-label="Listener gender">
+      <option value="0" selected>Listener: Auto</option>
+      <option value="16">Listener: Female</option>
+      <option value="64">Listener: Male</option>
+    </select>
+    <select id="variant" disabled hidden data-default="1" aria-label="Target variant"></select>
+  </div>
+  <div id="dl" hidden></div>
+  <div id="status" role="status">Loading…</div>
+  <div class="grid">
+    <div class="pane">
+      <div class="pane-head">
+        <span id="src-label">Source</span>
+        <span id="chars">0 chars</span>
+      </div>
+      <textarea dir="auto" id="in" placeholder="Type or paste text to translate… (Ctrl/Cmd + Enter)" spellcheck="false" disabled></textarea>
+    </div>
+    <div class="pane">
+      <div class="pane-head">
+        <span id="tgt-label">Translation</span>
+        <button id="copy" disabled>Copy</button>
+      </div>
+      <div dir="auto" id="out"><span class="empty">Translation appears here.</span></div>
+    </div>
+  </div>
+</main>
+
+<script id="threads-src" type="text/plain">
+// WebAssembly memory and worker helper pool (same architecture as tinyasr/web/index.html).
+let MEM, H = 0, ctl, runTask;
+const mem = () => new Uint8Array(MEM.buffer);
+function str(p) {
+  if (!p) return "";
+  const m = mem();
+  let e = p;
+  while (m[e]) e++;
+  return new TextDecoder().decode(m.slice(p, e));
+}
+const SPIN = 2000;
+function parallel_for(n, task, ctx) {
+  ctl[1] = n; ctl[4] = task; ctl[5] = ctx; Atomics.store(ctl, 2, 0); Atomics.store(ctl, 3, 0);
+  Atomics.add(ctl, 0, 1); Atomics.notify(ctl, 0);
+  for (;;) { const i = Atomics.add(ctl, 2, 1); if (i >= n) break; runTask(task, ctx, i); }
+  for (let k = 0, done; (done = Atomics.load(ctl, 3)) < H; k++) if (k > SPIN) Atomics.wait(ctl, 3, done, 1);
+}
+async function instantiate(m, name) {
+  if (m.mt && m.threads > 1 && self.crossOriginIsolated && typeof SharedArrayBuffer === "function") {
+    const helpers = [];
+    let src, timeout;
+    try {
+      MEM = new WebAssembly.Memory({ initial: 1024, maximum: 16384, shared: true });
+      ctl = new Int32Array(new SharedArrayBuffer(64)); // step, n, next task, helpers done, task, ctx
+      const mod = new WebAssembly.Module(m.mt);
+      const ex = new WebAssembly.Instance(mod, { env: { memory: MEM, parallel_for } }).exports;
+      runTask = ex[name + "_web_task"];
+      if (!runTask) throw new Error("not a threaded build");
+      const STACK = 1 << 20, alloc = ex[name + "_alloc"];
+      src = URL.createObjectURL(new Blob([m.helper], { type: "text/javascript" }));
+      await new Promise((resolve, reject) => {
+        let up = 0;
+        timeout = setTimeout(() => reject(new Error("helper startup timed out")), 10000);
+        for (let k = 1; k < m.threads; k++) {
+          const w = new Worker(src);
+          helpers.push(w);
+          w.onerror = w.onmessageerror = e => { e.preventDefault(); reject(e); };
+          w.onmessage = () => { if (++up === m.threads - 1) resolve(); };
+          w.postMessage({ mod, name, memory: MEM, ctl, top: alloc(STACK) + STACK, tls: alloc(ex.__tls_size.value), spin: SPIN });
+        }
+      });
+      H = helpers.length;
+      for (const w of helpers) w.onerror = w.onmessageerror = w.onmessage = null;
+      return ex;
+    } catch (err) {
+      helpers.forEach(w => w.terminate());
+      runTask = null;
+      console.warn(name + ": using one thread", err);
+    } finally {
+      clearTimeout(timeout);
+      if (src) URL.revokeObjectURL(src);
+    }
+  }
+  const ex = new WebAssembly.Instance(new WebAssembly.Module(m.wasm), {}).exports;
+  MEM = ex.memory;
+  return ex;
+}
+</script>
+
+<script id="worker-src" type="text/plain">
+// Translation worker: keeps core loaded once and caches raw decompressed language packs on the JS side,
+// swapping the active tinytranslate_translator in WASM so linear memory stays compact across all 132 pairs.
+let x = null, corePtr = 0, trPtr = 0, activePair = "";
+const langBufs = {}; // lang -> Uint8Array (raw <lang>.ttpack: vocab + Q4 embeddings + emb_in_proj, shared by in & out)
+const inBufs = {};   // lang -> Uint8Array (raw <lang>_in.ttpack: private encoder)
+const outBufs = {};  // lang -> Uint8Array (raw <lang>_out.ttpack: private decoder)
+
+function put(b) {
+  const p = x.tinytranslate_alloc(b.length);
+  if (!p) throw new Error("WASM allocation failed (" + b.length + " bytes)");
+  mem().set(b, p);
+  return [p, b.length];
+}
+function free([p, n]) { x.tinytranslate_dealloc(p, n); }
+
+function ensureCore(buf) {
+  if (corePtr) return 0;
+  const t = performance.now();
+  const a = put(new Uint8Array(buf)), err = x.tinytranslate_alloc(256);
+  mem()[err] = 0;
+  const c = x.tinytranslate_core_load(a[0], a[1], err, 256);
+  free(a);
+  const e = c ? "" : str(err);
+  x.tinytranslate_dealloc(err, 256);
+  if (!c) throw new Error(e || "could not load core");
+  corePtr = c;
+  return performance.now() - t;
+}
+
+function ensurePair(src, tgt) {
+  const key = src + "->" + tgt;
+  if (activePair === key && trPtr) return 0;
+  if (!corePtr) throw new Error("core not loaded");
+  const sl = langBufs[src], ib = inBufs[src], tl = langBufs[tgt], ob = outBufs[tgt];
+  if (!sl || !ib || !tl || !ob) throw new Error("language packs missing for " + key);
+  const t = performance.now();
+  if (trPtr) { x.tinytranslate_free(trPtr); trPtr = 0; activePair = ""; }
+  const a = put(sl), b = put(ib), c = put(tl), d = put(ob), err = x.tinytranslate_alloc(256);
+  mem()[err] = 0;
+  const tr = x.tinytranslate_load(corePtr, a[0], a[1], b[0], b[1], c[0], c[1], d[0], d[1], err, 256);
+  free(a); free(b); free(c); free(d);
+  const e = tr ? "" : str(err);
+  x.tinytranslate_dealloc(err, 256);
+  if (!tr) throw new Error(e || "could not load " + key);
+  if (H) x.tinytranslate_set_parallel_for(tr, x.tinytranslate_web_parallel_for(), 0, H + 1);
+  trPtr = tr;
+  activePair = key;
+  return performance.now() - t;
+}
+
+onmessage = async ev => {
+  const m = ev.data;
+  try {
+    if (m.type === "init") {
+      x = await instantiate(m, "tinytranslate");
+      postMessage({ type: "ready", threads: H + 1 });
+    } else if (m.type === "core") {
+      const ms = ensureCore(m.buf);
+      postMessage({ type: "core_loaded", ms });
+    } else if (m.type === "pack") {
+      if (m.kind === "lang") langBufs[m.lang] = new Uint8Array(m.buf);
+      else if (m.kind === "in") inBufs[m.lang] = new Uint8Array(m.buf);
+      else outBufs[m.lang] = new Uint8Array(m.buf);
+      postMessage({ type: "pack_loaded", kind: m.kind, lang: m.lang });
+    } else if (m.type === "translate") {
+      const loadMs = ensurePair(m.src, m.tgt);
+      const utf8 = new TextEncoder().encode(m.text);
+      const inp = put(utf8);
+      const t0 = performance.now();
+      try {
+        const s = x.tinytranslate_stream_new(trPtr, inp[0], inp[1], 1, 4, m.ctrl || 0);
+        if (!s) throw new Error("could not start translation stream");
+        let last = "", steps = 0, firstMs = 0, lastEmit = 0;
+        try {
+          for (;;) {
+            const p = x.tinytranslate_stream_next(s);
+            if (!p) break;
+            const txt = str(p);
+            const now = performance.now();
+            steps++;
+            if (!firstMs) firstMs = now - t0;
+            if (txt !== last) {
+              last = txt;
+              if (steps === 1 || now - lastEmit >= 20) {
+                lastEmit = now;
+                postMessage({ type: "partial", id: m.id, text: last, steps, ms: now - t0, firstMs });
+              }
+            }
+          }
+        } finally {
+          x.tinytranslate_stream_free(s);
+        }
+        postMessage({ type: "done", id: m.id, text: last, ms: performance.now() - t0, firstMs, loadMs, steps });
+      } finally {
+        free(inp);
+      }
+    }
+  } catch (err) {
+    postMessage({ type: "error", id: m.id, text: String(err && err.stack || err) });
+  }
+};
+</script>
+
+<script id="helper-src" type="text/plain">
+// Helper worker thread: runs the same WASM module on shared memory with its own stack and TLS.
+onmessage = ev => {
+  const w = ev.data;
+  const e = new WebAssembly.Instance(w.mod, {
+    env: { memory: w.memory, parallel_for: () => { throw new Error("nested parallel step"); } }
+  }).exports;
+  e.__stack_pointer.value = w.top; e.__wasm_init_tls(w.tls);
+  postMessage("up");
+  const ctl = w.ctl, runTask = e[w.name + "_web_task"]; let seen = 0;
+  for (;;) {
+    for (let k = 0; Atomics.load(ctl, 0) === seen; k++) if (k > w.spin) Atomics.wait(ctl, 0, seen);
+    seen = Atomics.load(ctl, 0);
+    const n = ctl[1], task = ctl[4], ctx = ctl[5];
+    for (;;) { const i = Atomics.add(ctl, 2, 1); if (i >= n) break; runTask(task, ctx, i); }
+    Atomics.add(ctl, 3, 1); Atomics.notify(ctl, 3);
+  }
+};
+</script>
+
+<script>
+const $ = id => document.getElementById(id);
+const status = s => $("status").innerHTML = s;
+const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+
+const BASE = "../models/";
+const LANGS = [
+  { code: "en", name: "English" },
+  { code: "ru", name: "Русский (Russian)" },
+  { code: "zh", name: "中文 (Chinese)" },
+  { code: "uk", name: "Українська (Ukrainian)" },
+  { code: "uz", name: "Oʼzbekcha (Uzbek)" },
+  { code: "es", name: "Español (Spanish)" },
+  { code: "ar", name: "العربية (Arabic)" },
+  { code: "fa", name: "فارسی (Persian)" },
+  { code: "tr", name: "Türkçe (Turkish)" },
+  { code: "de", name: "Deutsch (German)" },
+  { code: "fr", name: "Français (French)" },
+  { code: "vi", name: "Tiếng Việt (Vietnamese)" },
+  { code: "id", name: "Bahasa Indonesia" },
+  { code: "ko", name: "한국어 (Korean)" },
+  { code: "pt", name: "Português (Portuguese)" },
+  { code: "it", name: "Italiano (Italian)" },
+  { code: "pl", name: "Polski (Polish)" },
+  { code: "he", name: "עברית (Hebrew)" },
+  { code: "ja", name: "日本語 (Japanese)" },
+  { code: "sr", name: "Српски (Serbian)" },
+  { code: "my", name: "မြန်မာ (Burmese)" },
+  { code: "ro", name: "Română (Romanian)" },
+  { code: "nl", name: "Nederlands (Dutch)" },
+  { code: "cs", name: "Čeština (Czech)" },
+  { code: "th", name: "ไทย (Thai)" },
+  { code: "el", name: "Ελληνικά (Greek)" },
+  { code: "sk", name: "Slovenčina (Slovak)" },
+  { code: "bg", name: "Български (Bulgarian)" },
+  { code: "be", name: "Беларуская (Belarusian)" },
+  { code: "hu", name: "Magyar (Hungarian)" },
+  { code: "bn", name: "বাংলা (Bengali)" },
+  { code: "km", name: "ខ្មែរ (Khmer)" },
+  { code: "ms", name: "Bahasa Melayu (Malay)" },
+  { code: "hi", name: "हिन्दी (Hindi)" },
+  { code: "kk", name: "Қазақша (Kazakh)" },
+  { code: "hr", name: "Hrvatski (Croatian)" },
+  { code: "az", name: "Azərbaycan (Azerbaijani)" },
+  { code: "tg", name: "Тоҷикӣ (Tajik)" },
+  { code: "am", name: "አማርኛ (Amharic)" },
+  { code: "no", name: "Norsk (Norwegian)" },
+  { code: "sv", name: "Svenska (Swedish)" },
+  { code: "fi", name: "Suomi (Finnish)" },
+  { code: "da", name: "Dansk (Danish)" },
+  { code: "ky", name: "Кыргызча (Kyrgyz)" },
+  { code: "hy", name: "Հայերեն (Armenian)" },
+  { code: "ca", name: "Català (Catalan)" },
+  { code: "bs", name: "Bosanski (Bosnian)" },
+  { code: "lt", name: "Lietuvių (Lithuanian)" },
+  { code: "ur", name: "اردو (Urdu)" },
+  { code: "mt", name: "Malti (Maltese)" },
+  { code: "ka", name: "ქართული (Georgian)" },
+  { code: "sl", name: "Slovenščina (Slovenian)" },
+  { code: "mn", name: "Монгол (Mongolian)" },
+  { code: "lv", name: "Latviešu (Latvian)" },
+  { code: "mk", name: "Македонски (Macedonian)" },
+  { code: "af", name: "Afrikaans" },
+  { code: "et", name: "Eesti (Estonian)" },
+  { code: "sq", name: "Shqip (Albanian)" },
+  { code: "ku", name: "Kurdî (Kurdish)" },
+  { code: "mr", name: "मराठी (Marathi)" },
+  { code: "ta", name: "தமிழ் (Tamil)" },
+  { code: "te", name: "తెలుగు (Telugu)" },
+  { code: "ml", name: "മലയാളം (Malayalam)" },
+  { code: "si", name: "සිංහල (Sinhala)" },
+  { code: "tk", name: "Türkmençe (Turkmen)" },
+  { code: "kn", name: "ಕನ್ನಡ (Kannada)" },
+  { code: "pa", name: "ਪੰਜਾਬੀ (Punjabi)" },
+  { code: "gu", name: "ગુજરાતી (Gujarati)" },
+  { code: "or", name: "ଓଡ଼ିଆ (Odia)" },
+  { code: "as", name: "অসমীয়া (Assamese)" },
+  { code: "lo", name: "ລາວ (Lao)" },
+  { code: "is", name: "Íslenska (Icelandic)" },
+  { code: "tt", name: "Татарча (Tatar)" },
+  { code: "ba", name: "Башҡортса (Bashkir)" },
+  { code: "yue", name: "粵語 (Cantonese)" },
+  { code: "tl", name: "Tagalog (Filipino)" },
+  { code: "gl", name: "Galego (Galician)" },
+  { code: "so", name: "Soomaali (Somali)" },
+  { code: "cy", name: "Cymraeg (Welsh)" },
+  { code: "jv", name: "Basa Jawa (Javanese)" },
+  { code: "ps", name: "پښتو (Pashto)" },
+  { code: "ne", name: "नेपाली (Nepali)" },
+];
+
+// Canonical Regional / Script Variant IDs (bits 7..9 -> 0..7; 0 = primary default)
+const VARIANTS = {
+  pt: [[0, "Brazil (Default)"], [1, "Portugal"]],
+  sr: [[0, "Cyrillic (Default)"], [1, "Latin"]],
+  uz: [[0, "2026 Latin (Default)"], [1, "Cyrillic (Ўзбекча)"]],
+  ar: [[0, "MSA (Default)"], [1, "Egyptian (مصري)"], [2, "Levantine (شامي)"], [3, "Gulf (خليجي)"]],
+  zh: [[0, "Simplified (简体)"], [1, "Traditional TW (繁體台灣)"], [2, "Traditional HK (繁體香港)"]],
+  es: [[0, "Latin America (Default)"], [1, "Spain (España)"], [2, "Argentina (Voseo)"]],
+  en: [[0, "US English (Default)"], [1, "UK English"], [2, "Australian"], [3, "Canadian"]],
+  de: [[0, "Germany (Default)"], [1, "Austria"], [2, "Switzerland (ss)"]],
+  fr: [[0, "France (Default)"], [1, "Canada (Québec)"]],
+};
+
+async function fetchModelFile(name) {
+  const r = await fetch(name + ".gz?v=61229-links");
+  if (r.ok) return r;
+  const plain = await fetch(name + "?v=61229-links");
+  if (!plain.ok) throw new Error(`${name}: ${plain.status} ${plain.statusText}`);
+  return plain;
+}
+
+async function gunzip(buf) {
+  const b = new Uint8Array(buf, 0, Math.min(2, buf.byteLength));
+  if (b[0] !== 0x1f || b[1] !== 0x8b) return buf;
+  return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+}
+
+const threads = self.crossOriginIsolated && typeof SharedArrayBuffer === "function"
+  ? Math.min(6, navigator.hardwareConcurrency || 1)
+  : 1;
+const get = f => fetch(f).then(r => { if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.arrayBuffer(); });
+async function pick(name) {
+  const suffix = {relaxed:"-relaxed", simd:"", scalar:"-scalar"};
+  const order = ["relaxed","simd","scalar"];
+  for (const key of order) {
+    try {
+      const buf = await get(name + suffix[key] + ".wasm?v=61229-links");
+      if (WebAssembly.validate(buf)) {
+        return buf;
+      }
+    } catch (err) { console.warn(err); }
+  }
+  throw new Error("No compatible WebAssembly build found");
+}
+
+function engineWorker(id) {
+  const src = URL.createObjectURL(new Blob([$("threads-src").textContent, $(id).textContent], { type: "text/javascript" }));
+  const w = new Worker(src);
+  const release = () => URL.revokeObjectURL(src);
+  w.addEventListener("message", release, { once: true });
+  w.addEventListener("error", release, { once: true });
+  return w;
+}
+
+let worker = null, ready = false, activeThreads = 1, reqId = 0, lastOutput = "";
+const loaded = { core: false, lang: {}, in: {}, out: {} };
+const inflight = {};
+
+async function downloadAndSend(key, file, label, estMb, postMsg) {
+  if (key === "core" ? loaded.core : loaded[key.split(":")[0]][key.split(":")[1]]) return;
+  if (inflight[key]) return inflight[key];
+  let resolveDone, rejectDone;
+  const p = new Promise((res, rej) => { resolveDone = res; rejectDone = rej; });
+  inflight[key] = p;
+  const dl = $("dl");
+  dl.hidden = false;
+  const show = (a, b) => {
+    dl.innerHTML = `Downloading ${esc(label)}… <progress value="${a}" max="${b || 1}"></progress> ${(a / 1e6).toFixed(1)} / ${(b / 1e6).toFixed(1)} MB`;
+  };
+  try {
+    const r = await fetchModelFile(BASE + file);
+    const total = +r.headers.get("content-length") || estMb * 1e6;
+    const rd = r.body.getReader(), parts = [];
+    let got = 0;
+    show(0, total);
+    for (;;) {
+      const { done, value } = await rd.read();
+      if (done) break;
+      parts.push(value);
+      got += value.length;
+      show(got, total);
+    }
+    dl.innerHTML = `Unpacking ${esc(label)}…`;
+    const buf = await gunzip(await new Blob(parts).arrayBuffer());
+    dl.innerHTML = `Loading ${esc(label)}…`;
+    waiters[key] = { resolve: resolveDone, reject: rejectDone };
+    postMsg(buf);
+    await p;
+  } catch (err) {
+    dl.innerHTML = `Could not load ${esc(label)}: ${esc(err.message)}`;
+    throw err;
+  } finally {
+    delete inflight[key];
+  }
+  return p;
+}
+
+const waiters = {};
+
+async function ensureModels(src, tgt) {
+  if (!loaded.core) {
+    await downloadAndSend("core", "core.ttpack", "core", 27.8, buf => {
+      worker.postMessage({ type: "core", buf }, [buf]);
+    });
+  }
+  if (!loaded.lang[src]) {
+    const ln = LANGS.find(l => l.code === src)?.name || src;
+    await downloadAndSend("lang:" + src, `${src}.ttpack`, `${ln} embeddings`, 3.2, buf => {
+      worker.postMessage({ type: "pack", kind: "lang", lang: src, buf }, [buf]);
+    });
+  }
+  if (!loaded.in[src]) {
+    const ln = LANGS.find(l => l.code === src)?.name || src;
+    await downloadAndSend("in:" + src, `${src}_in.ttpack`, `${ln} input`, 7.7, buf => {
+      worker.postMessage({ type: "pack", kind: "in", lang: src, buf }, [buf]);
+    });
+  }
+  if (!loaded.lang[tgt]) {
+    const ln = LANGS.find(l => l.code === tgt)?.name || tgt;
+    await downloadAndSend("lang:" + tgt, `${tgt}.ttpack`, `${ln} embeddings`, 3.2, buf => {
+      worker.postMessage({ type: "pack", kind: "lang", lang: tgt, buf }, [buf]);
+    });
+  }
+  if (!loaded.out[tgt]) {
+    const ln = LANGS.find(l => l.code === tgt)?.name || tgt;
+    await downloadAndSend("out:" + tgt, `${tgt}_out.ttpack`, `${ln} output`, 7.9, buf => {
+      worker.postMessage({ type: "pack", kind: "out", lang: tgt, buf }, [buf]);
+    });
+  }
+  $("dl").hidden = true;
+}
+
+function setBusy(b) {
+  ["src", "tgt", "swap", "formality", "spk", "add", "variant", "go"].forEach(id => $(id).disabled = b);
+}
+
+function syncCtrlHighlight() {
+  ["formality", "spk", "add", "variant"].forEach(id => {
+    const el = $(id);
+    el.dataset.default = el.value === "0" ? "1" : "0";
+  });
+}
+
+function updateVariants() {
+  const opts = VARIANTS[$("tgt").value];
+  const sel = $("variant");
+  if (opts) {
+    sel.hidden = false;
+    sel.innerHTML = opts.map(([id, label]) => `<option value="${id}">${esc(label)}</option>`).join("");
+    sel.value = "0";
+  } else {
+    sel.hidden = true;
+    sel.innerHTML = '<option value="0">Default</option>';
+    sel.value = "0";
+  }
+  syncCtrlHighlight();
+}
+
+function updateLabels() {
+  const s = LANGS.find(l => l.code === $("src").value)?.name || $("src").value;
+  const t = LANGS.find(l => l.code === $("tgt").value)?.name || $("tgt").value;
+  $("src-label").textContent = s;
+  $("tgt-label").textContent = t;
+  $("chars").textContent = `${$("in").value.length} chars`;
+  const ta = $("in");
+  ta.style.minHeight = "220px";
+  ta.style.height = "0px";
+  ta.style.minHeight = Math.max(220, Math.min(ta.scrollHeight, Math.round(window.innerHeight * 0.6))) + "px";
+  ta.style.height = "";
+}
+
+function renderOutput(text) {
+  lastOutput = text;
+  $("copy").disabled = !text;
+  if (!text) {
+    $("out").innerHTML = '<span class="empty">Translation appears here.</span>';
+  } else {
+    $("out").textContent = text;
+  }
+}
+
+async function runTranslate() {
+  if (!ready) return;
+  const text = $("in").value;
+  if (!text.trim()) { renderOutput(""); return; }
+  const src = $("src").value, tgt = $("tgt").value;
+  if (src === tgt) { renderOutput(text); status("Source and target languages are the same."); return; }
+  const ctrl = (+$("formality").value) | (+$("spk").value) | (+$("add").value) | (((+$("variant").value || 0) & 7) << 7);
+  const id = ++reqId;
+  setBusy(true);
+  try {
+    status("Preparing translation…");
+    await ensureModels(src, tgt);
+    status("Translating…");
+    worker.postMessage({ type: "translate", id, src, tgt, text, ctrl });
+  } catch (err) {
+    setBusy(false);
+    status("Error: " + esc(err.message || err));
+  }
+}
+
+function onWorker(ev) {
+  const m = ev.data;
+  if (m.type === "ready") {
+    ready = true;
+    activeThreads = m.threads;
+    setBusy(false);
+    $("in").disabled = false;
+    status("The first pair downloads about 44.55 MiB. Each additional source needs under 10 MiB.");
+  } else if (m.type === "core_loaded") {
+    loaded.core = true;
+    waiters["core"]?.resolve();
+    delete waiters["core"];
+  } else if (m.type === "pack_loaded") {
+    const key = m.kind + ":" + m.lang;
+    loaded[m.kind][m.lang] = true;
+    waiters[key]?.resolve();
+    delete waiters[key];
+  } else if (m.type === "partial") {
+    if (m.id !== reqId) return;
+    renderOutput(m.text);
+    const tps = m.ms > 0 ? (m.steps / (m.ms / 1000)).toFixed(1) : "—";
+    status(`Streaming… ${m.steps} tok · ${m.ms.toFixed(0)} ms (${tps} tok/s)`);
+  } else if (m.type === "done") {
+    if (m.id !== reqId) return;
+    renderOutput(m.text);
+    setBusy(false);
+    const loadInfo = m.loadMs > 1 ? ` · pair init ${m.loadMs.toFixed(0)} ms` : "";
+    const firstInfo = m.firstMs > 0 ? ` · first token ${m.firstMs.toFixed(0)} ms` : "";
+    const tps = m.steps && m.ms > 0 ? ` · ${(m.steps / (m.ms / 1000)).toFixed(1)} tok/s` : "";
+    status(`Done in ${m.ms.toFixed(0)} ms (${activeThreads}T · ${m.steps} tok${tps}${firstInfo}${loadInfo}).`);
+  } else if (m.type === "error") {
+    setBusy(false);
+    for (const k of Object.keys(waiters)) { waiters[k].reject(new Error(m.text)); delete waiters[k]; }
+    status("Error: " + esc(m.text));
+  }
+}
+
+async function boot() {
+  for (const l of LANGS) {
+    $("src").insertAdjacentHTML("beforeend", `<option value="${l.code}">${esc(l.name)}</option>`);
+    $("tgt").insertAdjacentHTML("beforeend", `<option value="${l.code}">${esc(l.name)}</option>`);
+  }
+  try {
+    $("src").value = localStorage.getItem("tinytranslate.src") || "en";
+    $("tgt").value = localStorage.getItem("tinytranslate.tgt") || "ru";
+  } catch {
+    $("src").value = "en";
+    $("tgt").value = "ru";
+  }
+  if (!$("src").value) $("src").value = "en";
+  if (!$("tgt").value) $("tgt").value = "ru";
+  if ($("src").value === $("tgt").value) $("tgt").value = $("src").value === "en" ? "ru" : "en";
+  updateVariants();
+  updateLabels();
+
+  const [wasm, mt] = await Promise.all([
+    pick("tinytranslate"),
+    threads > 1 ? pick("tinytranslate-mt").catch(() => null) : null,
+  ]);
+  worker = engineWorker("worker-src");
+  worker.onerror = () => { setBusy(false); status("Worker failed. Reload to retry."); };
+  worker.onmessage = onWorker;
+  worker.postMessage(
+    { type: "init", wasm, mt, threads, helper: $("helper-src").textContent },
+    [wasm].concat(mt ? [mt] : [])
+  );
+}
+
+$("src").onchange = () => {
+  if ($("src").value === $("tgt").value) {
+    $("tgt").value = LANGS.find(l => l.code !== $("src").value).code;
+  }
+  try { localStorage.setItem("tinytranslate.src", $("src").value); localStorage.setItem("tinytranslate.tgt", $("tgt").value); } catch {}
+  updateVariants();
+  updateLabels();
+};
+$("tgt").onchange = () => {
+  if ($("tgt").value === $("src").value) {
+    $("src").value = LANGS.find(l => l.code !== $("tgt").value).code;
+  }
+  try { localStorage.setItem("tinytranslate.src", $("src").value); localStorage.setItem("tinytranslate.tgt", $("tgt").value); } catch {}
+  updateVariants();
+  updateLabels();
+};
+$("swap").onclick = () => {
+  const s = $("src").value, t = $("tgt").value;
+  $("src").value = t;
+  $("tgt").value = s;
+  if (lastOutput) $("in").value = lastOutput;
+  try { localStorage.setItem("tinytranslate.src", t); localStorage.setItem("tinytranslate.tgt", s); } catch {}
+  updateVariants();
+  updateLabels();
+};
+$("in").oninput = updateLabels;
+$("in").addEventListener("keydown", ev => {
+  if ((ev.ctrlKey || ev.metaKey) && ev.key === "Enter") { ev.preventDefault(); runTranslate(); }
+});
+$("go").onclick = runTranslate;
+["formality", "spk", "add", "variant"].forEach(id => $(id).onchange = syncCtrlHighlight);
+$("copy").onclick = async () => {
+  if (!lastOutput) return;
+  try {
+    await navigator.clipboard.writeText(lastOutput);
+    $("copy").textContent = "Copied";
+    setTimeout(() => $("copy").textContent = "Copy", 1200);
+  } catch {}
+};
+
+// Threads need cross-origin isolation (COOP / COEP headers), which a static host (GitHub Pages) can't send:
+// sw.js adds them to every response; the first visit reloads once it controls the page.
+if (!self.crossOriginIsolated && window.isSecureContext && "serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => {
+    let tried = false;
+    try { tried = sessionStorage.getItem("tinytranslate.coi") === "1"; sessionStorage.setItem("tinytranslate.coi", "1"); } catch {}
+    if (!tried) location.reload();
+  }).catch(err => console.warn("sw.js:", err));
+}
+boot().catch(err => status("Failed to start: " + esc(err.message)));
+</script>
+</body>
+</html>

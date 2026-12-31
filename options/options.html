@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TinyTranslate Settings</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <div class="wrap">
+    <h1>TinyTranslate</h1>
+    <p class="sub">On-device translation · tinytranslate WASM · 82 languages</p>
+
+    <section class="card">
+      <h2>Translation</h2>
+      <div class="row">
+        <label for="srcLang">Source language</label>
+        <select id="srcLang"></select>
+      </div>
+      <div class="row">
+        <label for="tgtLang">Target language</label>
+        <select id="tgtLang"></select>
+      </div>
+      <div class="row">
+        <label for="formality">Formality</label>
+        <select id="formality">
+          <option value="0">Auto</option>
+          <option value="2">Informal</option>
+          <option value="4">Formal</option>
+          <option value="8">Plural you</option>
+        </select>
+      </div>
+      <div class="row">
+        <label for="spkGender">Speaker gender</label>
+        <select id="spkGender">
+          <option value="0">Auto</option>
+          <option value="1">Female</option>
+          <option value="32">Male</option>
+        </select>
+      </div>
+      <div class="row">
+        <label for="listenerGender">Listener gender</label>
+        <select id="listenerGender">
+          <option value="0">Auto</option>
+          <option value="16">Female</option>
+          <option value="64">Male</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Trigger</h2>
+      <div class="row">
+        <label for="trigger">How translation starts</label>
+        <select id="trigger">
+          <option value="button">Floating button on selection</option>
+          <option value="auto">Automatically on selection</option>
+          <option value="context">Right-click context menu</option>
+        </select>
+      </div>
+      <div class="row">
+        <label for="minChars">Minimum characters</label>
+        <input type="number" id="minChars" min="0" max="50" />
+      </div>
+      <div class="row">
+        <label for="autoDelayMs">Auto-trigger delay (ms)</label>
+        <input type="number" id="autoDelayMs" min="0" max="3000" step="50" />
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Display</h2>
+      <div class="row">
+        <label for="position">Result position</label>
+        <select id="position">
+          <option value="near">Near selection</option>
+          <option value="top">Top center</option>
+          <option value="bottom">Bottom center</option>
+          <option value="left">Left center</option>
+          <option value="right">Right center</option>
+          <option value="top-right">Top-right corner</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Language packs</h2>
+      <p class="hint">
+        Packs download on demand the first time a language pair is used.
+        Core (~28&nbsp;MB) + ~3–8&nbsp;MB per language part. Cached locally.
+      </p>
+      <div class="row">
+        <label for="packBaseUrl">Pack source</label>
+        <input type="text" id="packBaseUrl" placeholder="https://dkaraush.github.io/tinytranslate/models/" />
+      </div>
+      <div class="pack-actions">
+        <button id="preloadBtn" class="btn">Preload current pair</button>
+        <button id="clearCacheBtn" class="btn danger">Clear cached packs</button>
+      </div>
+      <div id="packStatus" class="pack-status"></div>
+      <div id="packList" class="pack-list"></div>
+    </section>
+
+    <div class="save-bar">
+      <span id="saveStatus" class="save-status"></span>
+      <button id="saveBtn" class="btn primary">Save settings</button>
+    </div>
+  </div>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

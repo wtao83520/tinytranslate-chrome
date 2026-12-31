@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>TinyTranslate</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="popup">
+    <div class="header">
+      <span class="logo">译</span>
+      <span class="title">TinyTranslate</span>
+    </div>
+
+    <div class="pair-row">
+      <select id="srcLang" title="Source language"></select>
+      <span class="arrow">→</span>
+      <select id="tgtLang" title="Target language"></select>
+    </div>
+
+    <div class="field">
+      <label for="trigger">Trigger</label>
+      <select id="trigger">
+        <option value="button">Button on selection</option>
+        <option value="auto">Auto on selection</option>
+        <option value="context">Context menu</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="position">Position</label>
+      <select id="position">
+        <option value="near">Near selection</option>
+        <option value="top">Top center</option>
+        <option value="bottom">Bottom center</option>
+        <option value="left">Left center</option>
+        <option value="right">Right center</option>
+        <option value="top-right">Top-right</option>
+      </select>
+    </div>
+
+    <div class="footer">
+      <span id="status" class="status"></span>
+      <button id="optionsBtn" class="link-btn">Settings…</button>
+    </div>
+  </div>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
