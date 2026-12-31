@@ -70,6 +70,28 @@ h2 { font-size: 15px; margin: 0 0 14px; color: #8ab4f8; }
 }
 .pack-empty { color: #666; font-size: 12px; }
 
+.subhead { font-size: 13px; margin: 18px 0 8px; color: #888; font-weight: 600; }
+.pair-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 4px; }
+.pair-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #12121a;
+  border: 1px solid #2e2e3e;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+.pair-icon { width: 14px; text-align: center; flex: 0 0 auto; }
+.pair-name { flex: 1; color: #ddd; }
+.pair-file { color: #666; font-family: ui-monospace, monospace; font-size: 11px; }
+.pair-note { flex: 0 0 auto; color: #888; }
+.pair-row.st-cached .pair-icon, .pair-row.st-cached .pair-note { color: #4ade80; }
+.pair-row.st-dl .pair-icon, .pair-row.st-dl .pair-note { color: #8ab4f8; }
+.pair-row.st-missing .pair-icon, .pair-row.st-missing .pair-note { color: #f87171; }
+.pair-row.st-pending .pair-icon { color: #555; }
+.btn:disabled { opacity: 0.6; cursor: default; }
+
 .save-bar {
   position: fixed;
   bottom: 0; left: 0; right: 0;
